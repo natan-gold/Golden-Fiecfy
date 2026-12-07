@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesFileUpload;
 use App\Http\Requests\StoreAlbumRequest;
 use App\Http\Requests\UpdateAlbumRequest;
 use App\Http\Resources\AlbumResource;
@@ -12,6 +13,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AlbumsController extends Controller
 {
+    use HandlesFileUpload;
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
@@ -25,7 +28,12 @@ class AlbumsController extends Controller
 
     public function store(StoreAlbumRequest $request): JsonResponse
     {
-        $album = Albums::create($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('cover_img')) {
+            $data['cover_img'] = $this->resolveUploadedPath($request, 'cover_img', 'covers');
+        }
+
+        $album = Albums::create($data);
         $album->load(['artist', 'songs']);
 
         return (new AlbumResource($album))
@@ -43,7 +51,12 @@ class AlbumsController extends Controller
     public function update(UpdateAlbumRequest $request, int $id): AlbumResource
     {
         $album = Albums::findOrFail($id);
-        $album->update($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('cover_img')) {
+            $data['cover_img'] = $this->resolveUploadedPath($request, 'cover_img', 'covers', $album->cover_img);
+        }
+
+        $album->update($data);
         $album->load(['artist', 'songs']);
 
         return new AlbumResource($album);

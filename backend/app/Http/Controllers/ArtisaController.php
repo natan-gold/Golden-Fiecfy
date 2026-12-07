@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesFileUpload;
 use App\Http\Requests\StoreArtistRequest;
 use App\Http\Requests\UpdateArtistRequest;
 use App\Http\Resources\ArtistResource;
@@ -12,6 +13,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ArtisaController extends Controller
 {
+    use HandlesFileUpload;
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
@@ -25,7 +28,12 @@ class ArtisaController extends Controller
 
     public function store(StoreArtistRequest $request): JsonResponse
     {
-        $artist = Artist::create($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('profile_pic_url')) {
+            $data['profile_pic_url'] = $this->resolveUploadedPath($request, 'profile_pic_url', 'artists');
+        }
+
+        $artist = Artist::create($data);
 
         return (new ArtistResource($artist))
             ->response()
@@ -42,7 +50,12 @@ class ArtisaController extends Controller
     public function update(UpdateArtistRequest $request, int $id): ArtistResource
     {
         $artist = Artist::findOrFail($id);
-        $artist->update($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('profile_pic_url')) {
+            $data['profile_pic_url'] = $this->resolveUploadedPath($request, 'profile_pic_url', 'artists', $artist->profile_pic_url);
+        }
+
+        $artist->update($data);
 
         return new ArtistResource($artist);
     }
@@ -50,6 +63,7 @@ class ArtisaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $artist = Artist::findOrFail($id);
+        $this->deletePublicFile($artist->profile_pic_url);
         $artist->delete();
 
         return response()->json(['message' => 'Artista removido com sucesso'], 200);
