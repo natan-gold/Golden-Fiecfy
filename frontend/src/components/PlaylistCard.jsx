@@ -1,4 +1,4 @@
-import LikeButton from "./likeButton";
+import LikeButton from "./LikeButton";
 
 function PlaylistCard({ title, coverUrl }) {
   return (

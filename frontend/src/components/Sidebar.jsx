@@ -9,7 +9,7 @@ import { FaSearch, FaBook, FaPlus, FaArrowRight } from "react-icons/fa";
 
 // Navegação principal (box de cima, igual ao "Home / Search" do vídeo)
 const menuItems = [
-    { id: 1, label: "Início", iconClass: <FaHouseChimney /> },
+    { id: 1, label: "Início", iconClass: <FaHouseChimney />, to: "/" },
     { id: 2, label: "Buscar", iconClass: <FaSearch /> },
 ];
 
@@ -28,6 +28,7 @@ function Sidebar() {
                         key={item.id}
                         label={item.label}
                         iconClass={item.iconClass}
+                        to={item.to}
                     />
                 ))}
             </nav>

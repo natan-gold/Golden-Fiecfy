@@ -4,9 +4,11 @@ import Player from './components/Player';
 
 import PlaylistCard from './components/PlaylistCard';
 import Navbar from './components/Navbar';
-import mockData from "./data/mockData"
+import mockData from "./data/mockData";
+import { useAuth } from './contexts/AuthContext';
 
 function App() {
+  const { user } = useAuth();
   const [playlists, setPlaylists] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -47,7 +49,7 @@ function App() {
 
         <main className="flex-1 bg-zinc-900 rounded-lg m-2 p-6 overflow-y-auto">
           <Navbar />
-          <h1 className="text-2xl font-bold mb-6">Boa tarde, Natan</h1>
+          <h1 className="text-2xl font-bold mb-6">Boa tarde, {user?.name || "Usuário"}</h1>
 
           <section>
             {/* Corrigido: text2xl -> text-2xl */}
