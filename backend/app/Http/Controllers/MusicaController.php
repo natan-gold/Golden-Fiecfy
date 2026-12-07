@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesFileUpload;
 use App\Http\Requests\StoreSongRequest;
 use App\Http\Requests\UpdateSongRequest;
 use App\Http\Resources\SongResource;
@@ -12,6 +13,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MusicaController extends Controller
 {
+    use HandlesFileUpload;
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
@@ -25,7 +28,12 @@ class MusicaController extends Controller
 
     public function store(StoreSongRequest $request): JsonResponse
     {
-        $song = Songs::create($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('audio_path')) {
+            $data['audio_path'] = $this->resolveUploadedPath($request, 'audio_path', 'songs');
+        }
+
+        $song = Songs::create($data);
         $song->load('album.artist');
 
         return (new SongResource($song))
@@ -43,7 +51,12 @@ class MusicaController extends Controller
     public function update(UpdateSongRequest $request, int $id): SongResource
     {
         $song = Songs::findOrFail($id);
-        $song->update($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('audio_path')) {
+            $data['audio_path'] = $this->resolveUploadedPath($request, 'audio_path', 'songs', $song->audio_path);
+        }
+
+        $song->update($data);
         $song->load('album.artist');
 
         return new SongResource($song);
@@ -52,6 +65,7 @@ class MusicaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $song = Songs::findOrFail($id);
+        $this->deletePublicFile($song->audio_path);
         $song->delete();
 
         return response()->json(['message' => 'Música removida com sucesso'], 200);
