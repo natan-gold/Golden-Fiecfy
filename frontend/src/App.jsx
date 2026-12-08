@@ -9,6 +9,7 @@ import Navbar from "./components/Navbar";
 import { useAuth } from "./contexts/AuthContext";
 import { usePlayer } from "./contexts/PlayerContext";
 import api from "./services/api";
+import fallbackTracks from "./data/tracks";
 
 function App() {
   const { user } = useAuth();
@@ -134,7 +135,7 @@ function App() {
       ? deezerTracks
       : deezerChart;
 
-  const featuredCards = visibleTracks.slice(0, 4);
+  const featuredCards = fallbackTracks;
 
   return (
     <div className="flex flex-col bg-zinc-100 text-zinc-900 dark:bg-black dark:text-white h-screen overflow-hidden transition-colors">
@@ -197,7 +198,7 @@ function App() {
             </div>
           ) : (
             <div className="flex flex-col gap-8">
-              {activeFilter === "all" && !selectedPlaylist && !query && featuredCards.length > 0 && (
+              {activeFilter === "all" && !selectedPlaylist && !query && (
                 <section>
                   <h2 className="text-xl font-bold mb-4">Destaques para você</h2>
 
@@ -206,10 +207,10 @@ function App() {
                       <PlaylistCard
                         key={track.id}
                         title={track.title}
-                        artist={track.album?.artist?.name}
-                        coverUrl={track.album?.cover_img}
-                        subtitle={track.album?.title || track.duration_formatted}
-                        onPlay={() => playSong(track, visibleTracks)}
+                        artist={track.artist}
+                        coverUrl={track.coverUrl}
+                        subtitle={track.artist}
+                        onPlay={() => playSong(track, featuredCards)}
                       />
                     ))}
                   </div>
