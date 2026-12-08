@@ -1,29 +1,20 @@
-import { useState } from "react"
+import { useState } from "react";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
+import styles from "./LikeButton.module.css";
 
-{/* Icones */}
-import { FaRegHeart } from "react-icons/fa";
-import { FaHeart } from "react-icons/fa";
+function LikeButton() {
+  const [isLiked, setIsLiked] = useState(false);
 
-const LikeButton = () => {
-    //Cria o estado (Valor inicial = false (pode ser true também))
-    const[isLiked, setIsLike] = useState(false);
-
-    //Função que altera o estado de "Like ao ser clicado"
-    function togleLike () {
-        setIsLike(!isLiked);
-    }
-    
-    return(
-        <div className=" w-6 h-6 flex items-center justify-center">
-        
-        <button className = {isLiked ? ("bg-green-400 text-white px-3 py-2 rounded-2xl") : ("bg-red-400 text-white px-3 py-2 rounded-2xl")} onClick={togleLike}>
-
-             {isLiked ? <FaHeart />: <FaRegHeart/>}
-
-        </button>
-
-    </div>
-    )
+  return (
+    <button
+      type="button"
+      onClick={() => setIsLiked((prev) => !prev)}
+      aria-label={isLiked ? "Descurtir" : "Curtir"}
+      className={`${styles.likeBtn} ${isLiked ? styles.liked : ""}`}
+    >
+      {isLiked ? <FaHeart /> : <FaRegHeart />}
+    </button>
+  );
 }
 
-export default LikeButton
+export default LikeButton;

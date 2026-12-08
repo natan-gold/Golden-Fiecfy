@@ -1,151 +1,173 @@
 import { useEffect, useRef, useState } from "react";
-import tracks from "../data/tracks";
 import ProgressBar from "./ProgressBar";
-import { Play, Pause, SkipBack, SkipForward, Menu, MonitorSpeaker, Volume2, Maximize2, MicVocal, SquarePlay, Shuffle, Repeat,} from "lucide-react";
+import { usePlayer } from "../contexts/PlayerContext";
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  Shuffle,
+  Repeat,
+} from "lucide-react";
 
 function Player() {
-  //caixa que vai guardar o <audio> REAL do DOM
   const audioRef = useRef(null);
+  const {
+    currentTrack,
+    isPlaying,
+    setIsPlaying,
+    shouldAutoplay,
+    nextTrack,
+    prevTrack,
+  } = usePlayer();
 
-  //toque a próxima faixa sem causar re-render
-  const shouldAutoplay = useRef(false);
-
-  const [trackIndex, setTrackIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
 
-  const track = tracks[trackIndex];
-
-
-  //Imperativo: mandamos o <audio> tocar/pausar
   async function togglePlay() {
-     const audio = audioRef.current;
-      if (!audio) return;
-      if (audio.paused) {
-        try {
-          await audio.play();
-        } catch (err) {
-          console.error("Não foi possível tocar:", err);
-        }
-      } else {
-        audio.pause();
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (audio.paused) {
+      try {
+        await audio.play();
+      } catch (err) {
+        console.error("Não foi possível tocar:", err);
       }
-  }
-
-  //trocar de faixa
-  function goTo(index, autoplay) {
-    shouldAutoplay.current = autoplay;
-    setCurrentTime(0);
-    setDuration(0);
-    setTrackIndex((index + tracks.length) % tracks.length);
-  }
-  const next = () => goTo(trackIndex + 1, isPlaying);
-  const prev = () => goTo(trackIndex - 1, isPlaying);
-
-  //a faixa muda o <audio> recarrega e para se estava tocando
-  useEffect(() => {
-    if (shouldAutoplay.current) {
-      audioRef.current?.play().catch(() => {});
+    } else {
+      audio.pause();
     }
-  }, [trackIndex]);
+  }
 
-  //pular para um ponto da música
+  useEffect(() => {
+    if (shouldAutoplay.current && audioRef.current) {
+      audioRef.current.play().catch(() => {});
+    }
+  }, [currentTrack?.id, currentTrack?.audioUrl, shouldAutoplay]);
+
   function seek(seconds) {
+    if (!audioRef.current) return;
     audioRef.current.currentTime = seconds;
     setCurrentTime(seconds);
   }
 
-  //volume vai de 0 a 1
   function changeVolume(e) {
     const v = Number(e.target.value);
-    audioRef.current.volume = v;
+    if (audioRef.current) {
+      audioRef.current.volume = v;
+    }
     setVolume(v);
   }
 
   useEffect(() => {
-    if (!("mediaSession" in navigator) || !track) return;
+    if (!("mediaSession" in navigator) || !currentTrack) return;
 
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.artist,
-      artwork: [{ src: track.coverUrl }],
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      artwork: currentTrack.coverUrl ? [{ src: currentTrack.coverUrl }] : [],
     });
 
     navigator.mediaSession.setActionHandler("play", () => audioRef.current?.play());
     navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause());
-    navigator.mediaSession.setActionHandler("nexttrack", () => {
-      shouldAutoplay.current = true;
-      setTrackIndex((i) => (i + 1) % tracks.length);
-    });
-    navigator.mediaSession.setActionHandler("previoustrack", () => {
-      shouldAutoplay.current = true;
-      setTrackIndex((i) => (i - 1 + tracks.length) % tracks.length);
-    });
-  }, [track]);
+    navigator.mediaSession.setActionHandler("nexttrack", () => nextTrack(true));
+    navigator.mediaSession.setActionHandler("previoustrack", () => prevTrack(true));
+  }, [currentTrack, nextTrack, prevTrack]);
 
   return (
-    <footer className="h-20 bg-black border-t border-zinc-800 px-4 flex items-center justify-center font-bold">
+    <footer className="min-h-20 bg-black border-t border-zinc-800 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 font-bold">
       <audio
         ref={audioRef}
-        src={track.audioUrl}
+        src={currentTrack.audioUrl}
+        onLoadStart={() => {
+          setCurrentTime(0);
+          setDuration(0);
+        }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onEnded={() => goTo(trackIndex + 1, true)}
+        onEnded={() => nextTrack(true)}
         onError={(e) => {
-        console.error("Erro ao carregar o áudio:", e.currentTarget.error);
-        console.error("Arquivo solicitado:", e.currentTarget.currentSrc);
+          console.error("Erro ao carregar o áudio:", e.currentTarget.error);
         }}
       />
 
-      <div className="flex items-center gap-3 w-1/3">
-        <div className="w-14 h-14 bg-zinc-800 rounded">
-          <img className="rounded" src={track.coverUrl} alt={track.title} />
+      <div className="flex items-center gap-3 w-full sm:w-1/3 min-w-0">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 bg-zinc-800 rounded shrink-0 overflow-hidden">
+          <img
+            className="w-full h-full object-cover"
+            src={currentTrack.coverUrl}
+            alt={currentTrack.title}
+          />
         </div>
-        <div className="flex flex-col">
-          <strong>{track.title}</strong>
-          <span>{track.artist}</span>
+        <div className="flex flex-col min-w-0">
+          <strong className="text-sm text-white truncate">{currentTrack.title}</strong>
+          <span className="text-xs text-zinc-400 font-normal truncate">
+            {currentTrack.artist}
+          </span>
         </div>
       </div>
 
-      <div className="w-full flex justify-center items-center flex-col gap-3">
-        <div className="flex items-center justify-center w-1/2 gap-2">
-          <button className="group cursor-pointer w-8 h-8 rounded-full justify-center text-white hover:scale-105 transition-transform hover:text-green-400">
-            <Shuffle fill="white" className="w-5 group-hover:fill-green-400" />
-          </button>
-          <button onClick={prev} className="group cursor-pointer w-8 h-8 rounded-full justify-center text-white hover:scale-105 transition-transform hover:text-green-400">
-            <SkipBack fill="white" className="w-5 group-hover:fill-green-400" />
+      <div className="w-full sm:w-1/3 flex justify-center items-center flex-col gap-1.5">
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            className="hidden sm:flex group cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-400 hover:text-green-400 transition-colors"
+            aria-label="Aleatório"
+          >
+            <Shuffle className="w-4 h-4" />
           </button>
 
           <button
-            className="flex cursor-pointer items-center w-8 h-8 mr-2 rounded-full justify-center bg-white text-black hover:scale-105 transition-transform hover:bg-green-400"
-            onClick={togglePlay}
+            type="button"
+            onClick={() => prevTrack(isPlaying)}
+            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-white hover:text-green-400 transition-colors"
+            aria-label="Anterior"
           >
-            {isPlaying ? <Pause fill="black" className="w-4" /> : <Play fill="black" className="w-4" />}
+            <SkipBack fill="currentColor" className="w-4 h-4" />
           </button>
 
-          <button onClick={next} className="group cursor-pointer w-8 h-8 rounded-full justify-center text-white hover:scale-105 transition-transform hover:text-green-400">
-            <SkipForward fill="white" className="w-5 group-hover:fill-green-400" />
+          <button
+            type="button"
+            onClick={togglePlay}
+            className="flex cursor-pointer items-center w-8 h-8 rounded-full justify-center bg-white text-black hover:scale-105 transition-transform hover:bg-green-400"
+            aria-label={isPlaying ? "Pausar" : "Tocar"}
+          >
+            {isPlaying ? (
+              <Pause fill="black" className="w-4 h-4" />
+            ) : (
+              <Play fill="black" className="w-4 h-4 ml-0.5" />
+            )}
           </button>
-          <button className="group cursor-pointer w-8 h-8 rounded-full justify-center text-white hover:scale-105 transition-transform hover:text-green-400">
-            <Repeat fill="white" className="w-5 group-hover:fill-green-400" />
+
+          <button
+            type="button"
+            onClick={() => nextTrack(isPlaying)}
+            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-white hover:text-green-400 transition-colors"
+            aria-label="Próxima"
+          >
+            <SkipForward fill="currentColor" className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            className="hidden sm:flex cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-400 hover:text-green-400 transition-colors"
+            aria-label="Repetir"
+          >
+            <Repeat className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center justify-end w-1/2">
+        <div className="w-full max-w-md text-xs text-zinc-400 font-normal">
           <ProgressBar currentTime={currentTime} duration={duration} onSeek={seek} />
         </div>
       </div>
 
-      <div className="hidden lg:flex items-center justify-center gap-2 opacity-75">
-        <SquarePlay />
-        <MicVocal />
-        <Menu />
-        <MonitorSpeaker />
-        <Volume2 />
+      <div className="hidden lg:flex items-center justify-end gap-2 w-1/3 opacity-85">
+        <Volume2 className="w-5 h-5" />
         <input
           type="range"
           min="0"
@@ -153,9 +175,9 @@ function Player() {
           step="0.01"
           value={volume}
           onChange={changeVolume}
-          className="w-20 accent-green-500 cursor-pointer"
+          aria-label="Volume"
+          className="w-24 accent-green-500 cursor-pointer"
         />
-        <Maximize2 />
       </div>
     </footer>
   );

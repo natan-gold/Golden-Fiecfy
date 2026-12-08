@@ -1,36 +1,29 @@
 import { useRef } from "react";
-
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return "0:00";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
+import { formatDuration } from "../utils/formatters";
 
 function ProgressBar({ currentTime, duration, onSeek }) {
-  //useRef: medir a barra real no DOM para saber onde o usuário clicou
   const barRef = useRef(null);
   const percent = duration ? (currentTime / duration) * 100 : 0;
 
   function handleClick(e) {
-    if (!duration) return;
+    if (!duration || !barRef.current) return;
     const rect = barRef.current.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width; // 0 a 1
+    const ratio = (e.clientX - rect.left) / rect.width;
     onSeek(ratio * duration);
   }
 
   return (
     <div className="flex flex-row w-full items-center justify-center gap-2">
-      <p>{formatTime(currentTime)}</p>
+      <p>{formatDuration(currentTime)}</p>
       <div
         ref={barRef}
         onClick={handleClick}
-        className="group w-full bg-zinc-800 h-1 hover:h-3 rounded-full flex items-center cursor-pointer transition-all duration-200"
+        className="group w-full bg-zinc-800 h-1 hover:h-2 rounded-full flex items-center cursor-pointer transition-all duration-200"
         style={{
           backgroundImage: `linear-gradient(to right, white ${percent}%, grey ${percent}%)`,
         }}
       />
-      <p>{formatTime(duration)}</p>
+      <p>{formatDuration(duration)}</p>
     </div>
   );
 }
