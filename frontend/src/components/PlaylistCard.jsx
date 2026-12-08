@@ -1,20 +1,17 @@
 import { Play } from "lucide-react";
 import LikeButton from "./LikeButton";
-import { formatDateBR } from "../utils/formatters";
 
-function PlaylistCard({ title, artist, releaseYear, coverUrl, createdAt, onPlay }) {
-  const formattedDate = formatDateBR(createdAt);
-
+function PlaylistCard({ title, artist, subtitle, coverUrl, onPlay }) {
   return (
     <div
       onClick={onPlay}
-      className="group flex flex-col bg-zinc-800/80 rounded-lg p-4 hover:bg-zinc-700/80 transition-colors cursor-pointer"
+      className="group flex flex-col bg-zinc-100 dark:bg-zinc-800/80 rounded-lg p-4 hover:bg-zinc-200/80 dark:hover:bg-zinc-700/80 transition-colors cursor-pointer border border-zinc-200/70 dark:border-transparent"
     >
       <div className="relative w-full mb-3">
         <img
-          className="w-full h-44 object-cover rounded-xl border border-zinc-700"
+          className="w-full h-44 object-cover rounded-xl border border-zinc-200 dark:border-zinc-700"
           src={coverUrl}
-          alt={`Capa do álbum ${title}`}
+          alt={`Capa de ${title}`}
         />
         <button
           type="button"
@@ -29,15 +26,14 @@ function PlaylistCard({ title, artist, releaseYear, coverUrl, createdAt, onPlay 
         </button>
       </div>
 
-      <h3 className="font-bold text-base text-white truncate">{title}</h3>
-      <p className="text-sm text-zinc-400 truncate">
-        {artist || "Artista Fiecfy"}
-        {releaseYear ? ` • ${releaseYear}` : ""}
+      <h3 className="font-bold text-base text-zinc-900 dark:text-white truncate">{title}</h3>
+      <p className="text-sm text-zinc-500 dark:text-zinc-400 truncate">
+        {artist || "Artista"}
       </p>
 
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-zinc-700/60">
-        <span className="text-xs text-zinc-400">
-          {formattedDate ? `Adicionado em ${formattedDate}` : "Álbum"}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-zinc-200 dark:border-zinc-700/60">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-[75%]">
+          {subtitle || "Música"}
         </span>
         <div onClick={(e) => e.stopPropagation()}>
           <LikeButton />

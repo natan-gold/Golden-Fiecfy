@@ -9,18 +9,15 @@ import Navbar from "./components/Navbar";
 import { useAuth } from "./contexts/AuthContext";
 import { usePlayer } from "./contexts/PlayerContext";
 import api from "./services/api";
-import fallbackTracks from "./data/tracks";
 
 function App() {
   const { user } = useAuth();
   const { currentTrack, isPlaying, playSong } = usePlayer();
 
-  const [albums, setAlbums] = useState([]);
-  const [songs, setSongs] = useState([]);
   const [playlists, setPlaylists] = useState([]);
   const [deezerChart, setDeezerChart] = useState([]);
   const [deezerTracks, setDeezerTracks] = useState([]);
-  const [isSearchingDeezer, setIsSearchingDeezer] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -36,19 +33,14 @@ function App() {
 
     async function loadCatalog() {
       try {
-        const [albumsRes, songsRes, playlistsRes, deezerRes] = await Promise.all([
-          api.get("/albums"),
-          api.get("/musicas"),
+        const [playlistsRes, chartRes] = await Promise.all([
           api.get("/playlists"),
-          api.get("/deezer/chart").catch(() => ({ data: { data: [] } })),
+          api.get("/deezer/chart"),
         ]);
 
         if (ignore) return;
-        const chartList = deezerRes.data?.data || [];
-        setAlbums(albumsRes.data?.data || []);
-        setSongs(songsRes.data?.data || []);
         setPlaylists(playlistsRes.data?.data || []);
-        setDeezerChart(chartList);
+        setDeezerChart(chartRes.data?.data || []);
         setErrorMsg("");
       } catch (error) {
         if (ignore) return;
@@ -80,7 +72,7 @@ function App() {
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
-        setIsSearchingDeezer(true);
+        setIsSearching(true);
         const response = await api.get("/deezer/search", { params: { q: query } });
         if (!ignore) {
           setDeezerTracks(response.data?.data || []);
@@ -91,7 +83,7 @@ function App() {
         }
       } finally {
         if (!ignore) {
-          setIsSearchingDeezer(false);
+          setIsSearching(false);
         }
       }
     }, 400);
@@ -134,58 +126,18 @@ function App() {
     }
   }
 
-  async function handleAddSongToPlaylist(playlistId, songId) {
-    try {
-      const response = await api.post(`/playlists/${playlistId}/songs`, { song_id: songId });
-      const updated = response.data?.data || response.data;
-      setPlaylists((prev) => prev.map((pl) => (pl.id === playlistId ? updated : pl)));
-      toast.success(`Música adicionada à playlist "${updated.name}"!`);
-    } catch {
-      toast.error("Erro ao adicionar música na playlist.");
-    }
-  }
-
-  function handlePlayAlbum(album, index) {
-    const albumSongs = album.songs || [];
-    if (albumSongs.length > 0) {
-      const songWithAlbum = {
-        ...albumSongs[0],
-        album: { title: album.title, cover_img: album.cover_img, artist: album.artist },
-      };
-      playSong(songWithAlbum, albumSongs.map((s) => ({ ...s, album })));
-      return;
-    }
-
-    const fallback = fallbackTracks[index % fallbackTracks.length];
-    playSong({
-      id: `album-${album.id}`,
-      title: album.title,
-      artist: album.artist?.name || fallback.artist,
-      coverUrl: album.cover_img || fallback.coverUrl,
-      audioUrl: fallback.audioUrl,
-    });
-  }
-
   const selectedPlaylist = playlists.find((pl) => pl.id === selectedPlaylistId) || null;
-  const visibleSongs = selectedPlaylist ? selectedPlaylist.songs || [] : songs;
+  const query = searchTerm.trim();
+  const visibleTracks = selectedPlaylist
+    ? selectedPlaylist.songs || []
+    : query
+      ? deezerTracks
+      : deezerChart;
 
-  const query = searchTerm.trim().toLowerCase();
-  const visibleDeezerTracks = query ? deezerTracks : deezerChart;
-
-  const filteredAlbums = albums.filter(
-    (album) =>
-      album.title.toLowerCase().includes(query) ||
-      (album.artist?.name || "").toLowerCase().includes(query)
-  );
-
-  const filteredSongs = visibleSongs.filter(
-    (song) =>
-      song.title.toLowerCase().includes(query) ||
-      (song.album?.artist?.name || "").toLowerCase().includes(query)
-  );
+  const featuredCards = visibleTracks.slice(0, 4);
 
   return (
-    <div className="flex flex-col bg-black h-screen text-white overflow-hidden">
+    <div className="flex flex-col bg-zinc-100 text-zinc-900 dark:bg-black dark:text-white h-screen overflow-hidden transition-colors">
       <div className="flex flex-1 overflow-hidden">
         <Sidebar
           playlists={playlists}
@@ -199,7 +151,7 @@ function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 bg-zinc-900 rounded-lg m-2 p-4 sm:p-6 overflow-y-auto">
+        <main className="flex-1 bg-white dark:bg-zinc-900 rounded-lg m-2 p-4 sm:p-6 overflow-y-auto border border-zinc-200 dark:border-zinc-800/60 transition-colors">
           <Navbar
             activeFilter={activeFilter}
             onChangeFilter={setActiveFilter}
@@ -211,18 +163,18 @@ function App() {
 
             <input
               ref={searchInputRef}
-              className="bg-zinc-800 px-4 py-2 rounded-full w-full sm:max-w-xs text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-4 py-2 rounded-full w-full sm:max-w-xs text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               type="text"
-              placeholder="Buscar álbum, música ou artista..."
+              placeholder="Buscar música ou artista..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
           {errorMsg ? (
-            <div className="bg-zinc-800/80 border border-zinc-700 rounded-xl p-8 text-center my-6">
-              <p className="text-lg font-semibold text-white mb-2">Ops! Algo deu errado</p>
-              <p className="text-sm text-zinc-400 mb-5">{errorMsg}</p>
+            <div className="bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 rounded-xl p-8 text-center my-6">
+              <p className="text-lg font-semibold mb-2">Ops! Algo deu errado</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5">{errorMsg}</p>
               <button
                 type="button"
                 onClick={handleRetry}
@@ -236,109 +188,78 @@ function App() {
               <CardSkeleton count={4} />
               <div className="flex flex-col gap-2">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="h-12 bg-zinc-800/70 rounded-lg animate-pulse" />
+                  <div
+                    key={i}
+                    className="h-12 bg-zinc-200 dark:bg-zinc-800/70 rounded-lg animate-pulse"
+                  />
                 ))}
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-8">
-              {(activeFilter === "all" || activeFilter === "deezer") && !selectedPlaylist && (
+              {activeFilter === "all" && !selectedPlaylist && !query && featuredCards.length > 0 && (
                 <section>
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-xl font-bold text-white">
-                      {query ? `Resultados na Deezer para "${searchTerm.trim()}"` : "Em alta na Deezer (Prévia 30s)"}
-                    </h2>
-                    {isSearchingDeezer && (
-                      <span className="text-xs text-green-400">Buscando...</span>
-                    )}
+                  <h2 className="text-xl font-bold mb-4">Destaques para você</h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {featuredCards.map((track) => (
+                      <PlaylistCard
+                        key={track.id}
+                        title={track.title}
+                        artist={track.album?.artist?.name}
+                        coverUrl={track.album?.cover_img}
+                        subtitle={track.album?.title || track.duration_formatted}
+                        onPlay={() => playSong(track, visibleTracks)}
+                      />
+                    ))}
                   </div>
-
-                  {visibleDeezerTracks.length > 0 ? (
-                    <div className="flex flex-col gap-1">
-                      {visibleDeezerTracks.map((track, index) => (
-                        <SongRow
-                          key={track.id}
-                          song={track}
-                          index={index}
-                          isCurrent={currentTrack?.id === track.id}
-                          isPlaying={isPlaying}
-                          onPlay={() => playSong(track, visibleDeezerTracks)}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-zinc-400 text-sm">
-                      {isSearchingDeezer ? "Buscando faixas..." : "Nenhuma música encontrada na Deezer."}
-                    </p>
-                  )}
                 </section>
               )}
 
-              {(activeFilter === "all" || activeFilter === "albums") && !selectedPlaylist && (
-                <section>
-                  <h2 className="text-xl font-bold text-white mb-4">Álbuns em destaque</h2>
-
-                  {filteredAlbums.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-                      {filteredAlbums.map((album, index) => (
-                        <PlaylistCard
-                          key={album.id}
-                          title={album.title}
-                          artist={album.artist?.name}
-                          releaseYear={album.release_year}
-                          coverUrl={
-                            album.cover_img || fallbackTracks[index % fallbackTracks.length].coverUrl
-                          }
-                          createdAt={album.created_at}
-                          onPlay={() => handlePlayAlbum(album, index)}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-zinc-400 text-sm">Nenhum álbum encontrado.</p>
-                  )}
-                </section>
-              )}
-
-              {(activeFilter === "all" || activeFilter === "songs" || selectedPlaylist) && (
-                <section>
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-xl font-bold text-white">
-                      {selectedPlaylist ? `Playlist: ${selectedPlaylist.name}` : "Músicas do catálogo"}
-                    </h2>
+              <section>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-xl font-bold">
+                    {selectedPlaylist
+                      ? `Playlist: ${selectedPlaylist.name}`
+                      : query
+                        ? `Resultados para "${query}"`
+                        : "Músicas"}
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    {isSearching && (
+                      <span className="text-xs text-green-500 font-semibold">Buscando...</span>
+                    )}
                     {selectedPlaylist && (
                       <button
                         type="button"
                         onClick={() => setSelectedPlaylistId(null)}
-                        className="text-xs text-green-400 hover:underline cursor-pointer"
+                        className="text-xs text-green-600 dark:text-green-400 hover:underline cursor-pointer"
                       >
                         Ver todas as músicas
                       </button>
                     )}
                   </div>
+                </div>
 
-                  {filteredSongs.length > 0 ? (
-                    <div className="flex flex-col gap-1">
-                      {filteredSongs.map((song, index) => (
-                        <SongRow
-                          key={song.id}
-                          song={song}
-                          index={index}
-                          isCurrent={currentTrack?.id === song.id}
-                          isPlaying={isPlaying}
-                          onPlay={() => playSong(song, filteredSongs)}
-                          playlists={playlists}
-                          onAddToPlaylist={handleAddSongToPlaylist}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="bg-zinc-800/50 rounded-lg p-6 text-center text-zinc-400 text-sm">
-                      Nenhuma música encontrada.
-                    </div>
-                  )}
-                </section>
-              )}
+                {visibleTracks.length > 0 ? (
+                  <div className="flex flex-col gap-1">
+                    {visibleTracks.map((track, index) => (
+                      <SongRow
+                        key={track.id}
+                        song={track}
+                        index={index}
+                        isCurrent={currentTrack?.id === track.id}
+                        isPlaying={isPlaying}
+                        onPlay={() => playSong(track, visibleTracks)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-zinc-100 dark:bg-zinc-800/50 rounded-lg p-6 text-center text-zinc-500 dark:text-zinc-400 text-sm">
+                    {isSearching ? "Buscando músicas..." : "Nenhuma música encontrada."}
+                  </div>
+                )}
+              </section>
             </div>
           )}
         </main>

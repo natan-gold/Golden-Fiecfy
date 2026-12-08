@@ -77,7 +77,7 @@ function Player() {
   }, [currentTrack, nextTrack, prevTrack]);
 
   return (
-    <footer className="min-h-20 bg-black border-t border-zinc-800 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 font-bold">
+    <footer className="min-h-20 bg-white dark:bg-black border-t border-zinc-200 dark:border-zinc-800 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 font-bold transition-colors">
       <audio
         ref={audioRef}
         src={currentTrack.audioUrl}
@@ -96,7 +96,7 @@ function Player() {
       />
 
       <div className="flex items-center gap-3 w-full sm:w-1/3 min-w-0">
-        <div className="w-12 h-12 sm:w-14 sm:h-14 bg-zinc-800 rounded shrink-0 overflow-hidden">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 bg-zinc-200 dark:bg-zinc-800 rounded shrink-0 overflow-hidden">
           <img
             className="w-full h-full object-cover"
             src={currentTrack.coverUrl}
@@ -104,8 +104,10 @@ function Player() {
           />
         </div>
         <div className="flex flex-col min-w-0">
-          <strong className="text-sm text-white truncate">{currentTrack.title}</strong>
-          <span className="text-xs text-zinc-400 font-normal truncate">
+          <strong className="text-sm text-zinc-900 dark:text-white truncate">
+            {currentTrack.title}
+          </strong>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-normal truncate">
             {currentTrack.artist}
           </span>
         </div>
@@ -115,7 +117,7 @@ function Player() {
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
-            className="hidden sm:flex group cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-400 hover:text-green-400 transition-colors"
+            className="hidden sm:flex group cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-green-500 transition-colors"
             aria-label="Aleatório"
           >
             <Shuffle className="w-4 h-4" />
@@ -124,7 +126,7 @@ function Player() {
           <button
             type="button"
             onClick={() => prevTrack(isPlaying)}
-            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-white hover:text-green-400 transition-colors"
+            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-zinc-800 dark:text-white hover:text-green-500 transition-colors"
             aria-label="Anterior"
           >
             <SkipBack fill="currentColor" className="w-4 h-4" />
@@ -133,20 +135,20 @@ function Player() {
           <button
             type="button"
             onClick={togglePlay}
-            className="flex cursor-pointer items-center w-8 h-8 rounded-full justify-center bg-white text-black hover:scale-105 transition-transform hover:bg-green-400"
+            className="flex cursor-pointer items-center w-8 h-8 rounded-full justify-center bg-zinc-900 text-white dark:bg-white dark:text-black hover:scale-105 transition-transform hover:bg-green-500 dark:hover:bg-green-400"
             aria-label={isPlaying ? "Pausar" : "Tocar"}
           >
             {isPlaying ? (
-              <Pause fill="black" className="w-4 h-4" />
+              <Pause fill="currentColor" className="w-4 h-4" />
             ) : (
-              <Play fill="black" className="w-4 h-4 ml-0.5" />
+              <Play fill="currentColor" className="w-4 h-4 ml-0.5" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => nextTrack(isPlaying)}
-            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-white hover:text-green-400 transition-colors"
+            className="cursor-pointer w-8 h-8 rounded-full flex items-center justify-center text-zinc-800 dark:text-white hover:text-green-500 transition-colors"
             aria-label="Próxima"
           >
             <SkipForward fill="currentColor" className="w-4 h-4" />
@@ -154,20 +156,20 @@ function Player() {
 
           <button
             type="button"
-            className="hidden sm:flex cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-400 hover:text-green-400 transition-colors"
+            className="hidden sm:flex cursor-pointer w-8 h-8 rounded-full items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-green-500 transition-colors"
             aria-label="Repetir"
           >
             <Repeat className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="w-full max-w-md text-xs text-zinc-400 font-normal">
+        <div className="w-full max-w-md text-xs text-zinc-500 dark:text-zinc-400 font-normal">
           <ProgressBar currentTime={currentTime} duration={duration} onSeek={seek} />
         </div>
       </div>
 
       <div className="hidden lg:flex items-center justify-end gap-2 w-1/3 opacity-85">
-        <Volume2 className="w-5 h-5" />
+        <Volume2 className="w-5 h-5 text-zinc-700 dark:text-white" />
         <input
           type="range"
           min="0"

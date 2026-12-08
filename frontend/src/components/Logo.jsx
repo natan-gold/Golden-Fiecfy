@@ -8,8 +8,8 @@ function Logo() {
         src={logoSpotify}
         alt="Logo do Golden Fiecfy"
       />
-      <h2 className="text-lg font-bold text-white">
-        <span className="text-amber-400">Golden</span> Fiecfy
+      <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
+        <span className="text-amber-500 dark:text-amber-400">Golden</span> Fiecfy
       </h2>
     </div>
   );
