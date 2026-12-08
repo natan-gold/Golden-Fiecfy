@@ -23,6 +23,14 @@ function SongRow({ song, index, isCurrent, isPlaying, onPlay, playlists = [], on
           )}
         </span>
 
+        {song.album?.cover_img && (
+          <img
+            src={song.album.cover_img}
+            alt={song.title}
+            className="w-10 h-10 rounded object-cover shrink-0"
+          />
+        )}
+
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-semibold truncate ${isCurrent ? "text-green-400" : "text-white"}`}>
             {song.title}

@@ -18,6 +18,9 @@ function App() {
   const [albums, setAlbums] = useState([]);
   const [songs, setSongs] = useState([]);
   const [playlists, setPlaylists] = useState([]);
+  const [deezerChart, setDeezerChart] = useState([]);
+  const [deezerTracks, setDeezerTracks] = useState([]);
+  const [isSearchingDeezer, setIsSearchingDeezer] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -33,16 +36,19 @@ function App() {
 
     async function loadCatalog() {
       try {
-        const [albumsRes, songsRes, playlistsRes] = await Promise.all([
+        const [albumsRes, songsRes, playlistsRes, deezerRes] = await Promise.all([
           api.get("/albums"),
           api.get("/musicas"),
           api.get("/playlists"),
+          api.get("/deezer/chart").catch(() => ({ data: { data: [] } })),
         ]);
 
         if (ignore) return;
+        const chartList = deezerRes.data?.data || [];
         setAlbums(albumsRes.data?.data || []);
         setSongs(songsRes.data?.data || []);
         setPlaylists(playlistsRes.data?.data || []);
+        setDeezerChart(chartList);
         setErrorMsg("");
       } catch (error) {
         if (ignore) return;
@@ -63,6 +69,38 @@ function App() {
       ignore = true;
     };
   }, [reloadTick]);
+
+  useEffect(() => {
+    const query = searchTerm.trim();
+
+    if (!query) {
+      return;
+    }
+
+    let ignore = false;
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearchingDeezer(true);
+        const response = await api.get("/deezer/search", { params: { q: query } });
+        if (!ignore) {
+          setDeezerTracks(response.data?.data || []);
+        }
+      } catch {
+        if (!ignore) {
+          setDeezerTracks([]);
+        }
+      } finally {
+        if (!ignore) {
+          setIsSearchingDeezer(false);
+        }
+      }
+    }, 400);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [searchTerm]);
 
   function handleRetry() {
     setIsLoading(true);
@@ -132,6 +170,7 @@ function App() {
   const visibleSongs = selectedPlaylist ? selectedPlaylist.songs || [] : songs;
 
   const query = searchTerm.trim().toLowerCase();
+  const visibleDeezerTracks = query ? deezerTracks : deezerChart;
 
   const filteredAlbums = albums.filter(
     (album) =>
@@ -203,6 +242,38 @@ function App() {
             </div>
           ) : (
             <div className="flex flex-col gap-8">
+              {(activeFilter === "all" || activeFilter === "deezer") && !selectedPlaylist && (
+                <section>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-xl font-bold text-white">
+                      {query ? `Resultados na Deezer para "${searchTerm.trim()}"` : "Em alta na Deezer (Prévia 30s)"}
+                    </h2>
+                    {isSearchingDeezer && (
+                      <span className="text-xs text-green-400">Buscando...</span>
+                    )}
+                  </div>
+
+                  {visibleDeezerTracks.length > 0 ? (
+                    <div className="flex flex-col gap-1">
+                      {visibleDeezerTracks.map((track, index) => (
+                        <SongRow
+                          key={track.id}
+                          song={track}
+                          index={index}
+                          isCurrent={currentTrack?.id === track.id}
+                          isPlaying={isPlaying}
+                          onPlay={() => playSong(track, visibleDeezerTracks)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-zinc-400 text-sm">
+                      {isSearchingDeezer ? "Buscando faixas..." : "Nenhuma música encontrada na Deezer."}
+                    </p>
+                  )}
+                </section>
+              )}
+
               {(activeFilter === "all" || activeFilter === "albums") && !selectedPlaylist && (
                 <section>
                   <h2 className="text-xl font-bold text-white mb-4">Álbuns em destaque</h2>
@@ -233,7 +304,7 @@ function App() {
                 <section>
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-xl font-bold text-white">
-                      {selectedPlaylist ? `Playlist: ${selectedPlaylist.name}` : "Músicas"}
+                      {selectedPlaylist ? `Playlist: ${selectedPlaylist.name}` : "Músicas do catálogo"}
                     </h2>
                     {selectedPlaylist && (
                       <button

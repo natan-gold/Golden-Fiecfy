@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlbumsController;
 use App\Http\Controllers\ArtisaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DeezerController;
 use App\Http\Controllers\MusicaController;
 use App\Http\Controllers\PlaylistController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,11 @@ Route::prefix('artistas')->group(function () {
 Route::prefix('albums')->group(function () {
     Route::get('/', [AlbumsController::class, 'index']);
     Route::get('/{id}', [AlbumsController::class, 'show']);
+});
+
+Route::prefix('deezer')->group(function () {
+    Route::get('/chart', [DeezerController::class, 'chart']);
+    Route::get('/search', [DeezerController::class, 'search']);
 });
 
 // ===================== PROTEGIDAS (exigem Bearer token) =====================

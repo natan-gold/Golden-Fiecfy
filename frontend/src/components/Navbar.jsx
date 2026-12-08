@@ -19,6 +19,7 @@ function Navbar({ activeFilter = "all", onChangeFilter, onOpenMobileMenu }) {
     { key: "all", label: "Todos" },
     { key: "albums", label: "Álbuns" },
     { key: "songs", label: "Músicas" },
+    { key: "deezer", label: "Deezer" },
   ];
 
   return (
