@@ -16,6 +16,6 @@ trait FormatsMediaUrl
             return $path;
         }
 
-        return Storage::disk('public')->url($path);
+        return asset('storage/' . ltrim($path, '/'));
     }
 }
